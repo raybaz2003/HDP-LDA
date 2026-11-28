@@ -8,7 +8,9 @@ how many themes there are**. It includes a Gibbs sampler written with NumPy, a c
 a Tkinter GUI that shows the topics forming live, experiments on convergence and on the α
 hyperparameter, and a comparison with Gensim.
 
-> University team project — *Techniques of Artificial Intelligence* course, Université libre de Bruxelles (ULB).
+> **My role** (team project, *Techniques of Artificial Intelligence* course, Université libre de
+> Bruxelles): I built the text preprocessing on my own (tokenization, stop-word filtering, grouping
+> related word forms with WordNet) and wrote the Gibbs sampler together with a teammate.
 
 **Stack:** Python 3 · NumPy · SciPy · NLTK · Matplotlib · Tkinter · pytest · GitHub Actions · Gensim (baseline only)
 
