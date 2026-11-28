@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Tests and command-line smoke run
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt pytest
+          python -m nltk.downloader -q stopwords wordnet
+
+      - name: Unit tests
+        run: python -m pytest -v
+
+      - name: Command line, basic pre-processing
+        run: python -m hdp_lda --iterations 20 --seed 0
+
+      - name: Command line, root clustering and topic merging
+        run: python -m hdp_lda --iterations 20 --seed 0 --cluster-roots --merge-threshold 0.75
+
+      - name: GUI module imports
+        run: python -c "import hdp_lda.gui.app"
+
+  experiments:
+    name: Reproduce the figures
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          python -m nltk.downloader -q stopwords
+
+      - name: Convergence
+        run: python -m experiments.convergence && cat res/convergence.csv
+
+      - name: Alpha sensitivity
+        run: python -m experiments.alpha_sensitivity && cat res/alpha_sensitivity.csv
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: figures
+          path: |
+            res/*.png
+            res/*.csv

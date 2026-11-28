@@ -1,19 +1,14 @@
-import numpy as np
-import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation # Keep for offline/potential future use
-from matplotlib.patches import Circle
 import math
-from functools import partial
-from collections import Counter
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.patches import Circle
 
 class HDPAnimation:
-    def __init__(self, topic_word_counts_history, max_iter, index_to_word=None,
-                 base_radius_scale=0.4, min_display_count=1): # Added params for live
-        # For offline animation (saving to GIF)
-        self.topic_word_counts_history_offline = topic_word_counts_history
-        self.max_iter_offline = max_iter
-        
-        # For both live and offline
+    """Live plots for the GUI: one circle per active topic (area = share of words) and stacked
+    bars of topic proportions per document."""
+
+    def __init__(self, index_to_word=None, base_radius_scale=0.4, min_display_count=1):
         self.index_to_word = index_to_word if index_to_word else {}
 
         # Attributes for live animation state
@@ -216,70 +211,3 @@ class HDPAnimation:
              if handles: # Only show legend if there are items
                 by_label = dict(zip(labels, handles)) # Remove duplicate labels
                 ax.legend(by_label.values(), by_label.keys(), title="Topics", fontsize='small', loc='upper right', bbox_to_anchor=(1.25, 1))
-
-
-    # --- Methods for OFFLINE animation generation (saving to GIF) ---
-    # These methods (_prepare_animation_data, _update_frame, animate_topics, etc.)
-    # would use self.topic_word_counts_history_offline and self.max_iter_offline
-    # Their internal logic can remain largely the same as your original implementation,
-    # but ensure they use the '_offline' suffixed attributes for data.
-    # For brevity, I'm not re-pasting them here but they should be adapted if kept.
-    # Example adaptation for _prepare_animation_data:
-    def _prepare_offline_animation_data(self):
-        if not self.topic_word_counts_history_offline: # Use offline history
-            print("Warning: Topic word counts history (offline) is empty.")
-            return False
-        
-        # Reset attributes used by offline animation preparation
-        self.global_topic_counts_over_time = [] # Specific to offline
-        self.all_topic_ids_offline = set()      # Specific to offline
-        self.colors_offline = {}                # Specific to offline
-        self.positions_offline = {}             # Specific to offline
-        self.peak_counts_offline = {}           # Specific to offline
-        self.max_topics_ever_offline = 0        # Specific to offline
-
-        for i, twc_snapshot in enumerate(self.topic_word_counts_history_offline): # Use offline history
-            if not isinstance(twc_snapshot, np.ndarray) or twc_snapshot.ndim != 2:
-                self.global_topic_counts_over_time.append({})
-                continue
-            # ... rest of the logic from your original _prepare_animation_data ...
-            # ... ensuring to use self.all_topic_ids_offline, self.colors_offline etc. ...
-            # Example:
-            # current_iter_global_counts = {}
-            # num_topics_this_iter = twc_snapshot.shape[0]
-            # self.max_topics_ever_offline = max(self.max_topics_ever_offline, num_topics_this_iter)
-            # for topic_id in range(num_topics_this_iter):
-            #     count = np.sum(twc_snapshot[topic_id, :])
-            #     if count > 0:
-            #         current_iter_global_counts[topic_id] = count
-            #         self.all_topic_ids_offline.add(topic_id)
-            #         self.peak_counts_offline[topic_id] = max(self.peak_counts_offline.get(topic_id, 0), count)
-            # self.global_topic_counts_over_time.append(current_iter_global_counts)
-        
-        # if not self.all_topic_ids_offline: return False
-        # cmap = plt.get_cmap('viridis')
-        # sorted_topic_ids = sorted(list(self.all_topic_ids_offline))
-        # for i, topic_id in enumerate(sorted_topic_ids):
-        #    self.colors_offline[topic_id] = cmap(...)
-        # ... and so on for positions_offline ...
-        return True # Placeholder
-
-    # You would then have animate_topics_offline and animate_document_topics_offline
-    # that use these _offline attributes and the original FuncAnimation logic.
-    # For now, I'll omit the full reimplementation of offline methods for brevity.
-    # Just ensure they are distinct from the live update logic.
-
-    # Keep your original _get_normalized_doc_topic_distributions, _update_doc_topic_frame,
-    # and animate_document_topics if you want to retain offline GIF generation for document topics.
-    # Adapt them to use offline history data if necessary.
-    def _get_normalized_doc_topic_distributions(self, history_doc_topic_counts): # This can be general
-        all_distributions = []
-        for iteration_doc_counters in history_doc_topic_counts:
-            doc_dists_for_iter = []
-            for doc_counter in iteration_doc_counters:
-                total_words_in_doc = sum(doc_counter.values())
-                dist = {topic_id: count / total_words_in_doc
-                        for topic_id, count in doc_counter.items()} if total_words_in_doc > 0 else {}
-                doc_dists_for_iter.append(dist)
-            all_distributions.append(doc_dists_for_iter)
-        return all_distributions
