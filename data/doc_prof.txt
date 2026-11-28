@@ -1,0 +1,23 @@
+### DOCUMENT 1
+The sky is blue and beautiful.
+
+### DOCUMENT 2
+Love this blue and beautiful sky!
+
+### DOCUMENT 3
+The quick brown fox jumps over the lazy dog.
+
+### DOCUMENT 4
+A king's breakfast has sausages, ham, bacon, eggs, toast and beans
+
+### DOCUMENT 5
+I love green eggs, ham, sausages and bacon!
+
+### DOCUMENT 6
+The brown fox is quick and the blue dog is lazy!
+
+### DOCUMENT 7
+The sky is very blue and the sky is very beautiful today
+
+### DOCUMENT 8
+The dog is lazy but the brown fox is quick!
