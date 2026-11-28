@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Plots saved by the scripts in the working directory (curated results live in res/)
+/*.png
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

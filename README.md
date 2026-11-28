@@ -1,93 +1,155 @@
-# TechniquesOfAI
+# HDP-LDA — topic modelling from scratch in Python
 
+A from-scratch implementation of **HDP-LDA** (Hierarchical Dirichlet Process – Latent Dirichlet
+Allocation), a topic model that discovers the themes in a collection of documents **without being
+told in advance how many themes there are**. The project includes a Gibbs sampler, optional
+pre- and post-processing to get cleaner topics, a comparison with the Gensim library, a
+hyperparameter study, and a Tkinter GUI that animates the topics as the model learns.
 
+> University team project — *Techniques of Artificial Intelligence* course, Université libre de Bruxelles (ULB).
 
-## Getting started
+**Languages and libraries:** Python 3 · NumPy · NLTK · Matplotlib · Tkinter · Gensim (baseline only) · scikit-learn
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+![Topics evolving during sampling](res/hdp_lda_topic_evolution.gif)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## What is HDP-LDA?
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Classic **LDA** represents each document as a mix of topics and each topic as a distribution over
+words, but you must choose the number of topics *K* yourself. **HDP-LDA** removes that choice: it
+puts a Hierarchical Dirichlet Process prior on the topics, so the model can create new topics
+when the data needs them and drop topics that are no longer used.
+
+The model is easiest to picture as the **Chinese Restaurant Franchise**:
+
+- each **document** is a restaurant, each **word** is a customer;
+- a customer sits at an existing **table** (with probability proportional to how many people sit
+  there) or opens a new table (controlled by **α**);
+- each table serves one **dish** — a **topic** — shared across all restaurants; a new table picks
+  an existing dish or a brand-new one (controlled by **γ**);
+- **η** is the Dirichlet prior that smooths each topic's word distribution.
+
+Inference uses **Gibbs sampling on the Chinese Restaurant Franchise**: at every iteration, each
+word is removed from its table, then reassigned to a table (and possibly a new topic) by sampling
+from the conditional probabilities. Tables that become empty are removed along the way.
+
+A detailed explanation with the equations is in
+[`Documentation/HDP-LDA/hdp_lda_detailed_summary.md`](Documentation/HDP-LDA/hdp_lda_detailed_summary.md).
+
+## Features
+
+- **HDP-LDA Gibbs sampler written from scratch** with NumPy (`src/HDP_LDA/hdp_lda.py`), with count
+  caches to keep each iteration fast.
+- **Optional word-clustering pre-processing** (`src/preprocessing/`): groups words that share a
+  root (e.g. *warrior / warriors / warfare*) using WordNet and string similarity, so the model does
+  not split one theme into several near-duplicate topics.
+- **Optional topic merging post-processing**: after sampling, topics whose word distributions are
+  too similar (cosine similarity above a threshold, 0.75 by default) are merged.
+- **Interactive GUI** (`src/Anim/`): load a document file, tune α, γ and η with sliders, run the
+  sampler and watch topics and per-document topic proportions evolve live.
+- **Baseline with Gensim** (`src/Gensim/hdp.py`): runs Gensim's `HdpModel` on the same documents
+  for comparison.
+- **Hyperparameter study** (`src/Hyperparameter/alpha_monitoring.py`): measures how α changes the
+  number of tables, the number of topics and the log-likelihood.
+
+## Results
+
+| Hyperparameter study (effect of α) | Convergence of the from-scratch model |
+|---|---|
+| ![Alpha sensitivity](res/alpha_sensitivity.png) | ![Convergence](res/hdp_lda_convergence.png) |
+
+The sampler starts with well over 100 topics and settles on a much smaller number as iterations
+go on, without the number of topics ever being given as input.
+
+## Repository structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.ulb.be/iria0003/techniquesofai.git
-git branch -M main
-git push -uf origin main
+src/
+├── HDP_LDA/hdp_lda.py              # Command-line version: the full HDP-LDA model and its main()
+├── preprocessing/preprocessing.py  # Word clustering by shared root (WordNet + string similarity)
+├── Anim/
+│   ├── HDPGui.py                   # Tkinter GUI
+│   ├── hdp_from_scratch.py         # Model version used by the GUI (records history for animation)
+│   └── hdp_animation.py            # Live topic and document plots
+├── Gensim/hdp.py                   # Baseline with Gensim's HdpModel
+├── Hyperparameter/alpha_monitoring.py  # α sensitivity analysis
+└── main_GUI.py                     # Entry point of the GUI
+data/
+├── doc.txt                         # Example corpus (default input)
+├── doc_pre.txt, doc_prof.txt       # Other example corpora
+└── Documents_for_HDP-LDA.csv       # Small toy corpus
+res/                                # Figures and animation produced by the project
+Documentation/                      # Theory notes (HDP-LDA, Gensim) and references
 ```
-
-## Integrate with your tools
-
-- [ ] [Set up project integrations](https://gitlab.ulb.be/iria0003/techniquesofai/-/settings/integrations)
-
-## Collaborate with your team
-
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Requires **Python 3.10–3.12**. Tkinter comes with most Python installations (on Debian/Ubuntu:
+`sudo apt install python3-tk`).
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```bash
+git clone https://github.com/raybaz2003/HDP-LDA.git
+cd HDP-LDA
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install numpy matplotlib nltk gensim scikit-learn
+python -m nltk.downloader stopwords wordnet
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## How to run
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Run every command **from the repository root**: the scripts read `./data/doc.txt` by default.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### 1. Command-line model
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```bash
+python src/HDP_LDA/hdp_lda.py
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+The script asks two questions:
 
-## License
-For open source projects, say how it is licensed.
+1. **Pre-processing:** `1` = basic (lower-casing, punctuation and stop-word removal), `2` = word
+   clustering by shared root (labelled "Word2Vec-based" in the menu). With `2`, answer `y` to keep
+   the default parameters.
+2. **Post-processing:** `1` = keep all topics, `2` = merge similar topics (you can then enter a
+   similarity threshold between 0 and 1, default 0.75).
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+It then runs the Gibbs sampler and prints the top 10 words of every discovered topic, followed by
+the topic distribution of each document.
+
+### 2. Interactive GUI
+
+```bash
+python src/main_GUI.py
+```
+
+Load a `.txt` corpus, adjust α, γ and η, and start the sampler to watch the topics form.
+
+### 3. Gensim baseline
+
+```bash
+python src/Gensim/hdp.py
+```
+
+Prints the topics found by Gensim and each document's topic distribution, and saves a
+topic-coherence plot (`hdp_convergence.png`) in the current folder.
+
+### Using your own documents
+
+Put your texts in a `.txt` file, each one preceded by a header line `### DOCUMENT <number>`:
+
+```
+### DOCUMENT 0
+The first document about cats and dogs...
+### DOCUMENT 1
+Another document about programming and AI...
+```
+
+Then either replace `data/doc.txt` or open your file from the GUI.
+
+### Note on the α study
+
+`src/Hyperparameter/alpha_monitoring.py` produced `res/alpha_sensitivity.png`. It was written
+against an earlier version of the model module, so its imports need updating before it can be
+re-run.
