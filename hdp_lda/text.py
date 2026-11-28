@@ -24,6 +24,9 @@ def load_stopwords():
 
 
 def tokenize(text, stop_words):
-    """Keep letters only, lower-case, split on whitespace, drop stop words and 1-letter tokens."""
-    text = re.sub(r"[^a-zA-Z\s]", "", text).lower()
-    return [token for token in text.split() if token not in stop_words and len(token) > 1]
+    """Lower-case words made of letters; drop stop words and 1-letter tokens.
+
+    Apostrophes are removed inside words (hadn't -> hadnt), every other non-letter character
+    separates words (so "down—mentally" gives "down" and "mentally")."""
+    text = re.sub(r"['’]", "", text.lower())
+    return [token for token in re.split(r"[^a-z]+", text) if token and token not in stop_words and len(token) > 1]

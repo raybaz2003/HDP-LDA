@@ -82,6 +82,18 @@ def test_merging_keeps_every_word_and_contiguous_ids():
     assert used == set(range(model.num_topics))
 
 
+def test_compact_topics_and_top_words():
+    docs, _ = synthetic_corpus()
+    model = train(docs, iterations=10)
+    sizes = sorted((model.topic_word_sums[k] for k in model.active_topics()), reverse=True)
+    model.compact_topics()
+    model.check_consistency()
+    assert model.active_topics() == list(range(model.num_topics))
+    assert list(model.topic_word_sums) == sizes
+    for k in model.active_topics():
+        assert all(model.topic_word_counts[k, model.word_to_index[w]] > 0 for w in model.top_words(k, 50))
+
+
 def test_update_callback_called_every_iteration():
     docs, _ = synthetic_corpus(docs_per_theme=2)
     calls = []
@@ -103,3 +115,4 @@ def test_text_helpers(tmp_path):
     docs = load_documents(path)
     assert len(docs) == 2
     assert tokenize(docs[0], {"the"}) == ["moon", "orbits", "earth", "km", "away"]
+    assert tokenize("It wasn't easy—mentally, or physically.", {"it", "or"}) == ["wasnt", "easy", "mentally", "physically"]

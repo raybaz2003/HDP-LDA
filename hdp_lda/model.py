@@ -301,8 +301,21 @@ class HDP_LDA:
         return (self.topic_word_counts + self.eta) / (self.topic_word_sums[:, None] + self.W * self.eta)
 
     def top_words(self, topic, n=10):
-        order = np.argsort(-self.topic_word_counts[topic], kind="stable")[:n]
-        return [self.index_to_word[int(i)] for i in order]
+        """The n most frequent words of a topic (only words actually assigned to it)."""
+        counts = self.topic_word_counts[topic]
+        order = np.argsort(-counts, kind="stable")[:n]
+        return [self.index_to_word[int(i)] for i in order if counts[i] > 0]
+
+    def compact_topics(self):
+        """Renumber the active topics 0..K-1, largest first, and drop the unused slots."""
+        order = sorted(self.active_topics(), key=lambda k: -self.topic_word_sums[k])
+        new_id = {old: new for new, old in enumerate(order)}
+        self.table_topic_assignments = [[new_id[k] for k in tables] for tables in self.table_topic_assignments]
+        self.word_topic_assignments = [[new_id[k] for k in topics] for topics in self.word_topic_assignments]
+        self.topic_word_counts = self.topic_word_counts[order]
+        self.topic_word_sums = self.topic_word_sums[order]
+        self.topic_table_counts = self.topic_table_counts[order]
+        self.num_topics = len(order)
 
     def document_topics(self, d):
         """Topic proportions of document d as a list of (topic, proportion), largest first."""
@@ -313,7 +326,7 @@ class HDP_LDA:
     # ------------------------------------------------------------------ post-processing
 
     def merge_similar_topics(self, similarity_threshold=0.75):
-        """Merge active topics whose word distributions have cosine similarity above the threshold.
+        """Merge active topics whose word-count vectors have cosine similarity above the threshold.
 
         Similar topics are grouped transitively (union-find), every assignment is remapped to its
         group, topic ids are made contiguous, and all counts are rebuilt from the assignments.
@@ -324,8 +337,10 @@ class HDP_LDA:
         if before < 2:
             return before, before
 
-        distributions = self.get_topic_distributions()[active]
-        unit = distributions / np.linalg.norm(distributions, axis=1, keepdims=True)
+        # Compare the topics' word counts: the smoothed distributions are dominated by the prior
+        # when eta * W is large compared with the counts, which makes every topic look alike.
+        counts = self.topic_word_counts[active].astype(float)
+        unit = counts / np.linalg.norm(counts, axis=1, keepdims=True)
         similarity = unit @ unit.T
 
         parent = list(range(before))

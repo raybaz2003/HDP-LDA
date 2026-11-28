@@ -1,5 +1,5 @@
-"""Effect of alpha (document-level concentration) on data/doc.txt: tables per document, number of
-topics and joint log probability at the end of sampling, averaged over several seeds.
+"""Effect of alpha (document-level concentration) on data/doc.txt: tables per document and number
+of topics at the end of sampling (mean of the last iterations), for several seeds.
 
     python -m experiments.alpha_sensitivity               # run, write res/alpha_sensitivity.csv and .png
     python -m experiments.alpha_sensitivity --plot-only   # redraw the figure from the CSV
@@ -44,9 +44,10 @@ def plot(args):
     with open(args.csv) as f:
         rows = list(csv.DictReader(f))
     alphas = sorted({float(r["alpha"]) for r in rows})
-    panels = [("tables_per_doc", "Tables per document"), ("num_topics", "Active topics"),
-              ("log_joint", "Joint log probability")]
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4))
+    # The joint log probability is kept in the CSV but not plotted: it is computed under a
+    # different prior for each alpha, so its values are not comparable across alphas.
+    panels = [("tables_per_doc", "Tables per document"), ("num_topics", "Active topics")]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ax, (key, title) in zip(axes, panels):
         values = [[float(r[key]) for r in rows if float(r["alpha"]) == a] for a in alphas]
         means = [np.mean(v) for v in values]

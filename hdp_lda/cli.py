@@ -18,8 +18,8 @@ def parse_args(argv=None):
     parser.add_argument("--gamma", type=float, default=1.0, help="top-level concentration: new topics (default: %(default)s)")
     parser.add_argument("--eta", type=float, default=1.0, help="Dirichlet prior on topic-word distributions (default: %(default)s)")
     parser.add_argument("--seed", type=int, default=None, help="random seed for a reproducible run")
-    parser.add_argument("--cluster-roots", action="store_true",
-                        help="pre-processing: merge words sharing a root (WordNet) before training")
+    parser.add_argument("--lemmatize", action="store_true",
+                        help="pre-processing: reduce words to their WordNet lemma (battles -> battle)")
     parser.add_argument("--merge-threshold", type=float, default=None, metavar="T",
                         help="post-processing: merge topics whose cosine similarity is above T (0-1)")
     parser.add_argument("--top-words", type=int, default=10, help="words shown per topic (default: %(default)s)")
@@ -41,14 +41,12 @@ def main(argv=None):
     if not tokenized:
         sys.exit("No words left after pre-processing.")
 
-    if args.cluster_roots:
-        from .clustering import RootClusterer, replace_with_representatives
+    if args.lemmatize:
+        from .lemmatize import lemmatize_documents
 
-        clusters = RootClusterer().cluster(word for doc in tokenized for word in doc)
-        print(f"Root clustering: {len(clusters)} clusters, e.g.")
-        for rep, members in list(clusters.items())[:5]:
-            print(f"  {rep}: {', '.join(members)}")
-        tokenized = replace_with_representatives(tokenized, clusters)
+        before = len({word for doc in tokenized for word in doc})
+        tokenized = lemmatize_documents(tokenized)
+        print(f"Lemmatization: {before} -> {len({word for doc in tokenized for word in doc})} distinct words")
 
     model = HDP_LDA(alpha=args.alpha, gamma=args.gamma, eta=args.eta, max_iter=args.iterations, seed=args.seed)
     documents = model.initialize_vocabulary(tokenized)
@@ -57,7 +55,8 @@ def main(argv=None):
               apply_merging=args.merge_threshold is not None,
               similarity_threshold=args.merge_threshold if args.merge_threshold is not None else 0.75)
 
-    print(f"\n{len(model.active_topics())} topics")
+    model.compact_topics()
+    print(f"\n{len(model.active_topics())} topics, largest first")
     for topic in model.active_topics():
         print(f"Topic {topic:3d} ({model.topic_word_sums[topic]:4d} words): {' '.join(model.top_words(topic, args.top_words))}")
 

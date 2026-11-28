@@ -25,11 +25,11 @@ jobs:
       - name: Unit tests
         run: python -m pytest -v
 
-      - name: Command line, basic pre-processing
-        run: python -m hdp_lda --iterations 20 --seed 0
+      - name: Command line, default options
+        run: python -m hdp_lda --iterations 100 --seed 0
 
-      - name: Command line, root clustering and topic merging
-        run: python -m hdp_lda --iterations 20 --seed 0 --cluster-roots --merge-threshold 0.75
+      - name: Command line, lemmatization and topic merging
+        run: python -m hdp_lda --iterations 50 --seed 0 --lemmatize --merge-threshold 0.5
 
       - name: GUI module imports
         run: python -c "import hdp_lda.gui.app"
