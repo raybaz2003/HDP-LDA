@@ -11,6 +11,9 @@ hyperparameter, and a comparison with Gensim.
 > **My role** (team project, *Techniques of Artificial Intelligence* course, Université libre de
 > Bruxelles): I built the text preprocessing on my own (tokenization, stop-word filtering, grouping
 > related word forms with WordNet) and wrote the Gibbs sampler together with a teammate.
+>
+> An AI assistant was used only afterwards, in November 2026, to translate the project to English,
+> document it, add tests and CI, and fix a few bugs.
 
 **Stack:** Python 3 · NumPy · SciPy · NLTK · Matplotlib · Tkinter · pytest · GitHub Actions · Gensim (baseline only)
 
